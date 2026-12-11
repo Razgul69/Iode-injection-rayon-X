@@ -1,5 +1,6 @@
 // Iode injection rayon X — commande de 3 pompes péristaltiques DFR0523
-// Carte : Arduino Nano ESP32 — Bibliothèque : ESP32Servo (firmware/libs)
+// Carte : Arduino Nano ESP32, core arduino:esp32 2.x.
+// Les pompes utilisent trois canaux LEDC independants a 50 Hz sur D2, D4 et D6.
 //
 // Interface : point d'accès WiFi "IodeInjection" → http://192.168.4.1 (ou http://iode.local)
 // Tout le séquencement est cadencé par millis(), aucun delay() dans loop().
@@ -56,7 +57,7 @@ void setup() {
   analogReadResolution(12);
 
   stockage.charger(cfg);
-  pompes.begin();
+  if (!pompes.begin()) Serial.println("Pompes indisponibles");
   reseau.begin();
 
   Serial.printf("Pret. Vbat = %.2f V (seuil %.1f V)\n", lireVbat(), cfg.vbatMin);

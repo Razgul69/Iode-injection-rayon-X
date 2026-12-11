@@ -48,17 +48,27 @@ firmware/
 
 ## Compilation et téléversement
 
-Core **arduino:esp32** (version Arduino, pas espressif), carte `arduino:esp32:nano_nora`.
+Core **arduino:esp32 2.0.18-arduino.5** (version Arduino, pas espressif), carte `arduino:esp32:nano_nora`.
+Le fichier `sketch.yaml` sélectionne la carte et la numérotation GPIO pour Arduino CLI.
+Les constantes `D2`, `D4`, `D6` restent celles des broches physiques du Nano.
+
+Le pilotage utilise directement trois canaux LEDC indépendants à 50 Hz, avec une
+résolution de 14 bits adaptée à l'ESP32-S3. ESP32Servo n'est plus nécessaire.
+Au démarrage, les trois sorties reçoivent la commande d'arrêt à 1500 µs ;
+leur fréquence et leur rapport cyclique sont vérifiés après un cycle PWM.
+Ce contrôle interne ne remplace pas une mesure du signal physique.
 
 ```powershell
 $cli = "D:\Mes Programmes\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
-& $cli compile --fqbn arduino:esp32:nano_nora --library firmware\libs\ESP32Servo firmware\iode_injection
-& $cli upload  --fqbn arduino:esp32:nano_nora -p COM11 firmware\iode_injection
+& $cli compile firmware\iode_injection
+& $cli upload -p COM8 firmware\iode_injection
 ```
 
 Si le téléversement échoue avec `exit status 74` / `LIBUSB_ERROR_PIPE` : double-clic rapide sur **RESET** (LED verte pulse = bootloader), puis relancer.
 
-Moniteur série : `arduino-cli monitor -p COM11 --config baudrate=115200`. Le port USB disparaît à chaque reset du Nano ESP32 : ouvrir le moniteur **après** le démarrage.
+Adapter COM8 au port détecté. Téléverser avec le Nano seul en USB, déconnecté du pack et des pompes.
+
+Moniteur série : `arduino-cli monitor -p COM8 --config baudrate=115200`. Le port USB disparaît à chaque reset du Nano ESP32 : ouvrir le moniteur **après** le démarrage.
 
 ## API HTTP
 
@@ -81,7 +91,15 @@ curl -X POST "http://192.168.4.1/api/config?delai=120&t2=300&t3=300&d1=3&d2=3&d3
 curl -X POST "http://192.168.4.1/api/sequence?action=start"
 ```
 
-Réponses d'erreur en texte clair (400 paramètre invalide, 409 conflit : séquence en cours, batterie faible).
+Réponses d'erreur en texte clair (400 paramètre invalide, 409 conflit : séquence en cours, batterie faible, 503 initialisation des pompes en échec).
+
+En cas d'erreur d'initialisation PWM, les commandes de démarrage manuel et de séquence
+sont refusées. Consulter les messages série avant tout nouvel essai.
+
+## Validation matérielle (11/12/2026)
+
+Compilation et téléversement réussis sur Nano ESP32. L'utilisateur a confirmé
+le fonctionnement des trois pompes et des commandes après passage au pilotage LEDC.
 
 ## Test validé (21/10/2026)
 

@@ -60,6 +60,7 @@ void Reseau::pompe() {
   String action = _server.arg("action");
 
   if (action == "marche") {
+    if (!_pompes.pretes()) { erreur(503, "Erreur initialisation des pompes"); return; }
     if (_seq.active())  { erreur(409, "Séquence en cours : arrêtez-la d'abord"); return; }
     if (!batterieOk())  { erreur(409, "Batterie faible : démarrage refusé"); return; }
     uint32_t d = _server.hasArg("duree") ? _server.arg("duree").toInt() : _cfg.duree_s[n];
@@ -76,6 +77,7 @@ void Reseau::sequence() {
   String action = _server.arg("action");
   uint32_t now = millis();
   if (action == "start") {
+    if (!_pompes.pretes()) { erreur(503, "Erreur initialisation des pompes"); return; }
     if (_seq.active()) { erreur(409, "Séquence déjà en cours"); return; }
     if (!batterieOk()) { erreur(409, "Batterie faible : démarrage refusé"); return; }
     if (!_seq.demarrer(now)) { erreur(409, "Aucune pompe active dans la séquence"); return; }
